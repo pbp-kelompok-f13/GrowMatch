@@ -62,21 +62,21 @@ Memungkinkan pengguna memberikan rating dan review terhadap tanaman serta meliha
 
 Endpoint yang butuh login memakai header `Authorization: Token <token>` (token didapat dari `/accounts/api/login/`).
 
-**`GET /api/plants/<plant_id>/reviews/`**
+**`GET /reviews/api/plants/<plant_id>/`**
 - Akses: semua pengguna
 - Mengembalikan daftar review untuk satu tanaman
 
-**`POST /api/plants/<plant_id>/reviews/`**
+**`POST /reviews/api/plants/<plant_id>/`**
 - Akses: pengguna yang sudah login
 - Body: `{"rating": 1-5, "comment": "..."}` (`comment` opsional)
 - Mengembalikan review yang baru dibuat (`201`)
 
-**`PATCH /api/reviews/<review_id>/`**
+**`PATCH /reviews/api/<review_id>/`**
 - Akses: pemilik review
 - Body: `rating` dan/atau `comment`
 - Mengembalikan review yang sudah diubah (`200`)
 
-**`DELETE /api/reviews/<review_id>/`**
+**`DELETE /reviews/api/<review_id>/`**
 - Akses: pemilik review
 - Menghapus review (`204`, tanpa body)
 
