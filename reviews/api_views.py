@@ -17,7 +17,7 @@ def api_add_review(request: Request, plant_id):
     plant = get_object_or_404(Plant, pk=plant_id)
 
     if request.method == "GET":
-        plant_reviews = PlantReview.objects.filter(plant=plant)
+        plant_reviews = PlantReview.objects.filter(plant=plant).select_related("user")
         serializer = PlantReviewSerializer(plant_reviews, many=True)
         return Response(serializer.data)
     
