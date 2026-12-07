@@ -2,14 +2,16 @@ from rest_framework import serializers
 from main.models import PlantReview
 
 class PlantReviewSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(source="user.username", read_only=True)
 
     class Meta:
         model = PlantReview
         fields = [
-            'id', 
-            'plant', 
-            'user', 
-            'rating', 
+            'id',
+            'plant',
+            'user',
+            'username',
+            'rating',
             'comment', 
             'created_at', 
             'updated_at',

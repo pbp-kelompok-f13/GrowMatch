@@ -23,12 +23,12 @@ urlpatterns = [
         name="delete_plant_review"
     ),
     path(
-        "api/plants/<uuid:plant_id>/reviews/", 
+        "reviews/api/plants/<uuid:plant_id>/",
         api_add_review,
         name="api_add_review"
     ),
     path(
-        "api/reviews/<int:review_id>/", 
+        "reviews/api/<int:review_id>/",
         api_edit_or_delete_review,
         name="api_edit_or_delete_review"
     ),

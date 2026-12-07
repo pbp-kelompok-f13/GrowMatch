@@ -58,6 +58,36 @@ Memungkinkan pengguna memberikan rating dan review terhadap tanaman serta meliha
 
 **PIC:** Leow Vincent Vintizel
 
+#### Endpoint API
+
+Endpoint yang butuh login memakai header `Authorization: Token <token>` (token didapat dari `/accounts/api/login/`).
+
+**`GET /reviews/api/plants/<plant_id>/`**
+- Akses: semua pengguna
+- Mengembalikan daftar review untuk satu tanaman
+
+**`POST /reviews/api/plants/<plant_id>/`**
+- Akses: pengguna yang sudah login
+- Body: `{"rating": 1-5, "comment": "..."}` (`comment` opsional)
+- Mengembalikan review yang baru dibuat (`201`)
+
+**`PATCH /reviews/api/<review_id>/`**
+- Akses: pemilik review
+- Body: `rating` dan/atau `comment`
+- Mengembalikan review yang sudah diubah (`200`)
+
+**`DELETE /reviews/api/<review_id>/`**
+- Akses: pemilik review
+- Menghapus review (`204`, tanpa body)
+
+Isi respons review: `id`, `plant`, `user`, `username`, `rating`, `comment`, `created_at`, `updated_at`.
+
+Status error:
+- `400`: data tidak valid
+- `401`: belum login
+- `403`: review milik pengguna lain
+- `404`: tanaman atau review tidak ditemukan
+
 #### AI Declaration
 AI (ChatGPT) digunakan sebagai alat bantu dalam implementasi unit test pada bagian review. AI juga digunakan untuk membantu menerapkan interaktivitas AJAX pada bagian tersebut.
 
