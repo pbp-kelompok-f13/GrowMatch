@@ -17,9 +17,11 @@ class ProfileSerializer(serializers.ModelSerializer):
         allow_blank=True,
     )
 
+    is_staff = serializers.BooleanField(source="user.is_staff", read_only=True)
+
     class Meta:
         model = Profile
-        fields = ["username", "email", "location", "bio"]
+        fields = ["username", "email", "location", "bio", "is_staff"]
 
     def validate_username(self, value):
         current_user_id = self.instance.user_id if self.instance else None

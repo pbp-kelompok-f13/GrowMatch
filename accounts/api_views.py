@@ -60,6 +60,7 @@ def api_login(request):
             "message": "Login successful.",
             "username": user.username,
             "token": token.key,
+            "is_staff": user.is_staff,
         },
         status=status.HTTP_200_OK,
     )
