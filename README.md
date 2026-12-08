@@ -30,6 +30,48 @@ Mengelola akun dan profil pengguna, termasuk register, login, logout, serta peng
 
 **PIC:** Muhammad Nararya Ardhana
 
+#### Endpoint API
+
+Endpoint yang membutuhkan login menggunakan header `Authorization: Token <token>` (token didapat dari `/accounts/api/login/`).
+
+**`POST /accounts/api/register/`**
+- Akses: semua pengguna
+- Body: `{"username": "...", "password1": "...", "password2": "..."}`
+- Menggunakan `UserCreationForm` untuk validasi registrasi.
+- Response: `{"status": "success", "message": "Account created successfully.", "username": "..."}`
+- Mengembalikan status `201` jika berhasil.
+
+**`POST /accounts/api/login/`**
+- Akses: semua pengguna
+- Body: `{"username": "...", "password": "..."}`
+- Response: `{"status": "success", "message": "Login successful.", "username": "...", "token": "..."}`
+- Mengembalikan status `200` jika berhasil.
+- Jika kredensial salah, mengembalikan error (`400`).
+
+**`POST /accounts/api/logout/`**
+- Akses: pengguna yang sudah login
+- Menghapus token autentikasi pengguna (`200`).
+
+**`GET /accounts/api/me/`**
+- Akses: pengguna yang sudah login
+- Mengembalikan informasi profil berupa `username`, `email`, `location`, dan `bio`.
+
+**`PATCH /accounts/api/me/`**
+- Akses: pengguna yang sudah login
+- Body: `username`, `email`, `location`, dan/atau `bio` (semua field opsional).
+- Mengembalikan informasi profil yang sudah diperbarui (`200`).
+
+**`POST /accounts/api/change-password/`**
+- Akses: pengguna yang sudah login
+- Body: `{"old_password": "...", "new_password": "..."}`
+- Memvalidasi password lama dan password baru.
+- Menghapus token lama setelah password berhasil diubah (`200`).
+
+Status error:
+- `400`: data tidak valid, kredensial salah, atau validasi gagal.
+- `400`: password lama salah atau password baru tidak memenuhi validasi.
+- `401`: pengguna belum login atau token tidak valid.
+
 ### 3. Plant Catalog
 
 Menyediakan katalog tanaman yang dapat dilihat detail tanaman beserta informasi perawatannya oleh pengguna.
