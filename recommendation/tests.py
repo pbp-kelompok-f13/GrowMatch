@@ -775,11 +775,11 @@ class RecommendationAPITest(APITestCase):
     def test_guest_cannot_access_protected_endpoints(self):
         detail_url = reverse("recommendation:api-detail", args=[self.mine.pk])
         plants_url = reverse("recommendation:api-plants", args=[self.mine.pk])
-        self.assertEqual(self.client.get(self.list_url).status_code, status.HTTP_403_FORBIDDEN)
-        self.assertEqual(self.client.post(self.list_url, VALID_DATA, format="json").status_code, status.HTTP_403_FORBIDDEN)
-        self.assertEqual(self.client.get(detail_url).status_code, status.HTTP_403_FORBIDDEN)
-        self.assertEqual(self.client.delete(detail_url).status_code, status.HTTP_403_FORBIDDEN)
-        self.assertEqual(self.client.get(plants_url).status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.client.get(self.list_url).status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(self.client.post(self.list_url, VALID_DATA, format="json").status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(self.client.get(detail_url).status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(self.client.delete(detail_url).status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(self.client.get(plants_url).status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_list_only_own_and_filter_space_type(self):
         self.client.force_authenticate(user=self.user)
