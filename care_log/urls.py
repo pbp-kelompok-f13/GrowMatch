@@ -16,4 +16,9 @@ urlpatterns = [
         views.delete_activity,
         name="delete",
     ),
+    path(
+        "growth/<int:garden_plant_id>/",
+        views.growth_journal_view,
+        name="growth_journal",
+    ),
 ]

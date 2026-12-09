@@ -1,6 +1,7 @@
 django~=5.2
 djangorestframework
 django-cors-headers
+Pillow
 gunicorn
 psycopg2-binary
 python-dotenv

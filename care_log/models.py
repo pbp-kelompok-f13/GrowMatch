@@ -37,6 +37,13 @@ class CareActivity(models.Model):
         help_text="Detail aktivitas perawatan.",
     )
 
+    photo = models.ImageField(
+        upload_to="care_logs/%Y/%m/",
+        blank=True,
+        null=True,
+        help_text="Opsional: foto perkembangan tanaman (JPG, PNG, WEBP, maks. 5 MB).",
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

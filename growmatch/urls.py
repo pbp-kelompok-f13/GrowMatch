@@ -27,8 +27,11 @@ urlpatterns = [
     path("plants/", include("plant_catalog.urls")),
     path('', include("reviews.urls")),
     path("my-garden/", include("my_garden.urls")),
+    path("api/my-garden/", include("my_garden.api_urls")),
     path("care-log/", include("care_log.urls")),
+    path("api/care-logs/", include("care_log.api_urls")),
 ]
 
 # Uploaded plant images (only active while DEBUG is on).
-urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
