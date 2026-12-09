@@ -1,0 +1,322 @@
+{% extends "base.html" %}
+
+{% block title %}Growth Journal — {{ garden_plant.display_name }} | GrowMatch{% endblock %}
+
+{% block content %}
+<section class="journal-page">
+    <a href="{% url 'care_log:index' %}" class="back-link">
+        ← Kembali ke Care Log
+    </a>
+
+    <header class="journal-header">
+        <div>
+            <p class="eyebrow">PHOTO GROWTH JOURNAL</p>
+            <h1>{{ garden_plant.display_name }}</h1>
+            <p class="subtitle">
+                {{ garden_plant.plant.name }}
+                {% if garden_plant.plant.scientific_name %}
+                    · <em>{{ garden_plant.plant.scientific_name }}</em>
+                {% endif %}
+            </p>
+        </div>
+
+        <a
+            href="{% url 'care_log:add' %}?garden_plant={{ garden_plant.id }}"
+            class="btn-primary"
+        >
+            + Tambah Foto Perawatan
+        </a>
+    </header>
+
+    {% if entries %}
+        <section class="comparison-section">
+            <div class="section-heading">
+                <h2>Before vs Latest</h2>
+                {% if has_comparison %}
+                    <span class="span-pill">Rentang {{ days_elapsed }} hari · {{ entries|length }} foto</span>
+                {% else %}
+                    <span class="span-pill">1 foto tercatat</span>
+                {% endif %}
+            </div>
+
+            <div class="comparison-grid">
+                <article class="compare-card">
+                    <span class="compare-tag compare-tag--before">BEFORE</span>
+                    <img
+                        src="{{ first_entry.photo.url }}"
+                        alt="Foto awal {{ garden_plant.display_name }}"
+                        class="compare-photo"
+                    >
+                    <div class="compare-meta">
+                        <p class="compare-date">{{ first_entry.activity_date|date:"d M Y, H:i" }}</p>
+                        <p class="compare-type">{{ first_entry.get_activity_type_display }}</p>
+                        {% if first_entry.notes %}
+                            <p class="compare-notes">{{ first_entry.notes }}</p>
+                        {% endif %}
+                    </div>
+                </article>
+
+                {% if has_comparison %}
+                    <article class="compare-card">
+                        <span class="compare-tag compare-tag--latest">LATEST</span>
+                        <img
+                            src="{{ latest_entry.photo.url }}"
+                            alt="Foto terbaru {{ garden_plant.display_name }}"
+                            class="compare-photo"
+                        >
+                        <div class="compare-meta">
+                            <p class="compare-date">{{ latest_entry.activity_date|date:"d M Y, H:i" }}</p>
+                            <p class="compare-type">{{ latest_entry.get_activity_type_display }}</p>
+                            {% if latest_entry.notes %}
+                                <p class="compare-notes">{{ latest_entry.notes }}</p>
+                            {% endif %}
+                        </div>
+                    </article>
+                {% else %}
+                    <article class="compare-card compare-card--placeholder">
+                        <div class="placeholder-inner">
+                            <p class="empty-icon">📸</p>
+                            <h3>Tambahkan Foto Berikutnya</h3>
+                            <p>
+                                Unggah satu foto perawatan lagi nanti untuk melihat
+                                perbandingan perkembangan Before vs Latest.
+                            </p>
+                        </div>
+                    </article>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="timeline-section">
+            <h2>Galeri Kronologis</h2>
+            <div class="timeline-grid">
+                {% for entry in entries %}
+                    <article class="timeline-card">
+                        <img
+                            src="{{ entry.photo.url }}"
+                            alt="Perkembangan {{ garden_plant.display_name }} pada {{ entry.activity_date|date:'d M Y' }}"
+                            class="timeline-photo"
+                        >
+                        <div class="timeline-body">
+                            <p class="timeline-type">{{ entry.get_activity_type_display }}</p>
+                            <p class="timeline-date">{{ entry.activity_date|date:"d M Y, H:i" }}</p>
+                            {% if entry.notes %}
+                                <p class="timeline-notes">{{ entry.notes }}</p>
+                            {% endif %}
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">📷</div>
+            <h2>Belum ada foto perkembangan</h2>
+            <p>
+                Unggah foto saat mencatat aktivitas perawatan untuk mulai membangun
+                timeline Before–After pertumbuhan {{ garden_plant.display_name }}.
+            </p>
+            <a
+                href="{% url 'care_log:add' %}?garden_plant={{ garden_plant.id }}"
+                class="btn-primary"
+            >
+                Unggah Foto Pertama
+            </a>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block style %}
+<style>
+    .journal-page {
+        max-width: 1080px;
+        margin: 48px auto;
+        padding: 0 24px;
+    }
+
+    .back-link {
+        display: inline-block;
+        margin-bottom: 18px;
+        color: #385b3c;
+        text-decoration: none;
+    }
+
+    .journal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 24px;
+        margin-bottom: 32px;
+    }
+
+    .eyebrow {
+        color: #668064;
+        font-size: 12px;
+        letter-spacing: 1.5px;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .journal-header h1 {
+        font-size: clamp(30px, 5vw, 44px);
+        margin: 8px 0 6px;
+    }
+
+    .subtitle {
+        color: #6c766b;
+        margin: 0;
+    }
+
+    .btn-primary {
+        display: inline-block;
+        padding: 12px 18px;
+        background: #385b3c;
+        color: #fff;
+        border-radius: 9px;
+        text-decoration: none;
+    }
+
+    .section-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+
+    .span-pill {
+        background: #edf3e9;
+        color: #29472e;
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .comparison-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 22px;
+        margin-bottom: 40px;
+    }
+
+    .compare-card {
+        position: relative;
+        background: #fff;
+        border: 1px solid #e4e9e0;
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
+    }
+
+    .compare-card--placeholder {
+        display: grid;
+        place-items: center;
+        background: #f5f8f2;
+        padding: 32px;
+        text-align: center;
+    }
+
+    .compare-tag {
+        position: absolute;
+        top: 14px;
+        left: 14px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1px;
+    }
+
+    .compare-tag--before {
+        background: rgba(255, 255, 255, 0.92);
+        color: #29472e;
+    }
+
+    .compare-tag--latest {
+        background: #385b3c;
+        color: #fff;
+    }
+
+    .compare-photo {
+        width: 100%;
+        height: 280px;
+        object-fit: cover;
+        display: block;
+    }
+
+    .compare-meta {
+        padding: 18px 20px;
+    }
+
+    .compare-date, .timeline-date {
+        font-size: 13px;
+        color: #727b70;
+        margin: 0 0 6px;
+    }
+
+    .compare-type, .timeline-type {
+        font-size: 13px;
+        font-weight: 700;
+        color: #385b3c;
+        margin: 0 0 6px;
+    }
+
+    .compare-notes, .timeline-notes {
+        margin: 0;
+        line-height: 1.55;
+        color: #3f4a3f;
+    }
+
+    .timeline-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 20px;
+    }
+
+    .timeline-card {
+        background: #fff;
+        border: 1px solid #e4e9e0;
+        border-radius: 16px;
+        overflow: hidden;
+    }
+
+    .timeline-photo {
+        width: 100%;
+        height: 190px;
+        object-fit: cover;
+        display: block;
+    }
+
+    .timeline-body {
+        padding: 16px;
+    }
+
+    .empty-state {
+        padding: 64px 24px;
+        text-align: center;
+        background: #f5f8f2;
+        border-radius: 18px;
+    }
+
+    .empty-icon {
+        font-size: 44px;
+        margin: 0 0 8px;
+    }
+
+    .empty-state p {
+        max-width: 520px;
+        margin: 12px auto 24px;
+        line-height: 1.7;
+    }
+
+    @media (max-width: 650px) {
+        .journal-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+    }
+</style>
+{% endblock %}
