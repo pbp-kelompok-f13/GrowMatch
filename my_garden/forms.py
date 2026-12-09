@@ -8,12 +8,14 @@ class GardenPlantForm(forms.ModelForm):
         fields = [
             "nickname",
             "notes",
+            "zone",
             "watering_interval_days",
             "is_outdoor",
         ]
         labels = {
             "nickname": "Nama Panggilan",
             "notes": "Catatan",
+            "zone": "Ruangan / Zona",
             "watering_interval_days": "Interval Penyiraman (hari)",
             "is_outdoor": "Tanaman Outdoor",
         }

@@ -24,7 +24,7 @@
         </div>
     {% endif %}
 
-    {% if garden_plants %}
+    {% if total_plants %}
         <div class="weather-banner {% if due_count %}weather-banner--alert{% endif %}">
             <div class="weather-banner-main">
                 <p class="eyebrow">SMART WATERING REMINDER</p>
@@ -49,100 +49,163 @@
             </div>
         </div>
 
-        <div class="garden-grid">
-            {% for item in garden_plants %}
-                <article class="plant-card">
-                    {% if item.plant.image_url %}
-                        <img
-                            src="{{ item.plant.image_url }}"
-                            alt="{{ item.plant.name }}"
-                            class="plant-image"
-                        >
-                    {% else %}
-                        <div class="plant-image plant-placeholder">
-                            🌱
-                        </div>
-                    {% endif %}
+        <nav class="zone-filter-bar" aria-label="Filter zona ruangan">
+            <a
+                href="{% url 'my_garden:index' %}"
+                class="zone-pill {% if not selected_zone %}zone-pill--active{% endif %}"
+            >
+                All Zones <span class="zone-count">{{ total_plants }}</span>
+            </a>
 
-                    <div class="plant-card-content">
-                        <div class="plant-card-top">
-                            <p class="plant-label">
-                                {% if item.is_outdoor %}OUTDOOR{% else %}INDOOR{% endif %} · TIAP {{ item.watering_interval_days }}H
-                            </p>
-                            <span
-                                class="reminder-badge reminder-badge--{{ item.watering_reminder.status }}"
-                                title="{{ item.watering_reminder.reason }}"
-                            >
-                                {{ item.watering_reminder.badge_label }}
-                            </span>
-                        </div>
+            {% for z in zone_summary %}
+                <a
+                    href="{% url 'my_garden:index' %}?zone={{ z.value }}"
+                    class="zone-pill {% if selected_zone == z.value %}zone-pill--active{% endif %}"
+                >
+                    {{ z.label }} <span class="zone-count">{{ z.count }}</span>
+                </a>
+            {% endfor %}
+        </nav>
 
-                        <h2>
-                            {% if item.nickname %}
-                                {{ item.nickname }}
-                            {% else %}
-                                {{ item.plant.name }}
-                            {% endif %}
-                        </h2>
-
-                        {% if item.nickname %}
-                            <p class="scientific-name">
-                                {{ item.plant.name }}
-                            </p>
-                        {% endif %}
-
-                        {% if item.plant.scientific_name %}
-                            <p class="scientific-name">
-                                {{ item.plant.scientific_name }}
-                            </p>
-                        {% endif %}
-
-                        <p class="reminder-reason">
-                            {{ item.watering_reminder.reason }}
-                        </p>
-
-                        <p class="plant-notes">
-                            {% if item.notes %}
-                                {{ item.notes|truncatewords:20 }}
-                            {% else %}
-                                Belum ada catatan pribadi.
-                            {% endif %}
-                        </p>
-
-                        <p class="date-added">
-                            Ditambahkan {{ item.date_added|date:"d M Y" }}
-                        </p>
-
-                        <div class="plant-actions">
-                            <a
-                                href="{% url 'my_garden:edit' item.id %}"
-                                class="btn-secondary"
-                            >
-                                Edit
-                            </a>
-
-                            <a
-                                href="{% url 'care_log:add' %}"
-                                class="btn-secondary"
-                            >
-                                Catat Perawatan
-                            </a>
+        {% if zone_groups %}
+            {% for group in zone_groups %}
+                <section class="zone-section">
+                    <div class="zone-section-header">
+                        <div>
+                            <p class="eyebrow">ZONE</p>
+                            <h2 class="zone-title">
+                                {{ group.label }}
+                                <span class="zone-title-count">({{ group.plants|length }})</span>
+                            </h2>
                         </div>
 
-                        <form
-                            method="post"
-                            action="{% url 'my_garden:remove' item.id %}"
-                            onsubmit="return confirm('Hapus tanaman ini dari My Garden?');"
-                        >
+                        <form method="post" action="{% url 'my_garden:water_zone' %}">
                             {% csrf_token %}
-                            <button type="submit" class="btn-danger">
-                                Hapus dari My Garden
+                            <input type="hidden" name="zone" value="{{ group.value }}">
+                            {% if selected_zone %}
+                                <input type="hidden" name="active_zone" value="{{ selected_zone }}">
+                            {% endif %}
+                            <button type="submit" class="btn-water-zone">
+                                💧 Water All in {{ group.label }}
                             </button>
                         </form>
                     </div>
-                </article>
+
+                    <div class="garden-grid">
+                        {% for item in group.plants %}
+                            <article class="plant-card">
+                                {% if item.plant.image_url %}
+                                    <img
+                                        src="{{ item.plant.image_url }}"
+                                        alt="{{ item.plant.name }}"
+                                        class="plant-image"
+                                    >
+                                {% else %}
+                                    <div class="plant-image plant-placeholder">
+                                        🌱
+                                    </div>
+                                {% endif %}
+
+                                <div class="plant-card-content">
+                                    <div class="plant-card-top">
+                                        <p class="plant-label">
+                                            {{ item.get_zone_display|upper }} · {% if item.is_outdoor %}OUTDOOR{% else %}INDOOR{% endif %} · TIAP {{ item.watering_interval_days }}H
+                                        </p>
+                                        <span
+                                            class="reminder-badge reminder-badge--{{ item.watering_reminder.status }}"
+                                            title="{{ item.watering_reminder.reason }}"
+                                        >
+                                            {{ item.watering_reminder.badge_label }}
+                                        </span>
+                                    </div>
+
+                                    <h2>
+                                        {% if item.nickname %}
+                                            {{ item.nickname }}
+                                        {% else %}
+                                            {{ item.plant.name }}
+                                        {% endif %}
+                                    </h2>
+
+                                    {% if item.nickname %}
+                                        <p class="scientific-name">
+                                            {{ item.plant.name }}
+                                        </p>
+                                    {% endif %}
+
+                                    {% if item.plant.scientific_name %}
+                                        <p class="scientific-name">
+                                            {{ item.plant.scientific_name }}
+                                        </p>
+                                    {% endif %}
+
+                                    <p class="reminder-reason">
+                                        {{ item.watering_reminder.reason }}
+                                    </p>
+
+                                    <p class="plant-notes">
+                                        {% if item.notes %}
+                                            {{ item.notes|truncatewords:20 }}
+                                        {% else %}
+                                            Belum ada catatan pribadi.
+                                        {% endif %}
+                                    </p>
+
+                                    <p class="date-added">
+                                        Ditambahkan {{ item.date_added|date:"d M Y" }}
+                                    </p>
+
+                                    <div class="plant-actions">
+                                        <a
+                                            href="{% url 'my_garden:edit' item.id %}"
+                                            class="btn-secondary"
+                                        >
+                                            Edit
+                                        </a>
+
+                                        <a
+                                            href="{% url 'care_log:add' %}?garden_plant={{ item.id }}"
+                                            class="btn-secondary"
+                                        >
+                                            Catat Perawatan
+                                        </a>
+
+                                        <a
+                                            href="{% url 'care_log:growth_journal' item.id %}"
+                                            class="btn-secondary"
+                                        >
+                                            Growth Journal
+                                        </a>
+                                    </div>
+
+                                    <form
+                                        method="post"
+                                        action="{% url 'my_garden:remove' item.id %}"
+                                        onsubmit="return confirm('Hapus tanaman ini dari My Garden?');"
+                                    >
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn-danger">
+                                            Hapus dari My Garden
+                                        </button>
+                                    </form>
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                </section>
             {% endfor %}
-        </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">🪴</div>
+                <h2>Belum ada tanaman di zona ini</h2>
+                <p>
+                    Pilih zona lain atau edit tanamanmu untuk memindahkannya ke ruangan ini.
+                </p>
+                <a href="{% url 'my_garden:index' %}" class="btn-primary">
+                    Tampilkan Semua Zona
+                </a>
+            </div>
+        {% endif %}
     {% else %}
         <div class="empty-state">
             <div class="empty-icon">🌿</div>
@@ -367,6 +430,87 @@
         border-radius: 8px;
         padding: 8px 10px;
         margin: 10px 0;
+    }
+
+    .zone-filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 28px;
+    }
+
+    .zone-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid #d9e4d5;
+        background: #fff;
+        color: #2f4b32;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .zone-pill--active {
+        background: #385b3c;
+        border-color: #385b3c;
+        color: #fff;
+    }
+
+    .zone-count {
+        display: inline-block;
+        padding: 1px 7px;
+        border-radius: 999px;
+        background: rgba(56, 91, 60, 0.12);
+        font-size: 12px;
+    }
+
+    .zone-pill--active .zone-count {
+        background: rgba(255, 255, 255, 0.22);
+    }
+
+    .zone-section {
+        margin-bottom: 36px;
+    }
+
+    .zone-section-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 16px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #e4e9e0;
+    }
+
+    .zone-title {
+        margin: 4px 0 0;
+        font-size: 24px;
+    }
+
+    .zone-title-count {
+        font-size: 16px;
+        font-weight: 500;
+        color: #727b70;
+    }
+
+    .btn-water-zone {
+        padding: 10px 16px;
+        border: none;
+        border-radius: 10px;
+        background: #2b6cb0;
+        color: #fff;
+        cursor: pointer;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .btn-water-zone:hover {
+        background: #235891;
     }
 
     @media (max-width: 650px) {

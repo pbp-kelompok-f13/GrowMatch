@@ -20,6 +20,7 @@ class GardenPlantSerializer(serializers.ModelSerializer):
     plant_name = serializers.CharField(source="plant.name", read_only=True)
     scientific_name = serializers.CharField(source="plant.scientific_name", read_only=True)
     image_url = serializers.CharField(source="plant.image_url", read_only=True)
+    zone_display = serializers.CharField(source="get_zone_display", read_only=True)
     watering_reminder = serializers.SerializerMethodField()
 
     class Meta:
@@ -35,6 +36,8 @@ class GardenPlantSerializer(serializers.ModelSerializer):
             "date_added",
             "watering_interval_days",
             "is_outdoor",
+            "zone",
+            "zone_display",
             "watering_reminder",
         ]
         read_only_fields = [
@@ -43,6 +46,7 @@ class GardenPlantSerializer(serializers.ModelSerializer):
             "scientific_name",
             "image_url",
             "date_added",
+            "zone_display",
             "watering_reminder",
         ]
 
@@ -74,3 +78,8 @@ class GardenPlantSerializer(serializers.ModelSerializer):
             "next_due_date": reminder["next_due_date"],
             "reason": reminder["reason"],
         }
+
+
+class BulkWaterZoneSerializer(serializers.Serializer):
+    zone = serializers.ChoiceField(choices=GardenPlant.Zone.choices)
+    skip_already_watered_today = serializers.BooleanField(required=False, default=False)

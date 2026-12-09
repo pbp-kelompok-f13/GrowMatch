@@ -5,6 +5,15 @@ from plant_catalog.models import Plant
 
 
 class GardenPlant(models.Model):
+    class Zone(models.TextChoices):
+        LIVING_ROOM = "living_room", "Living Room"
+        BALCONY = "balcony", "Balcony"
+        BEDROOM = "bedroom", "Bedroom"
+        STUDY_DESK = "study_desk", "Study Desk"
+        TERRACE = "terrace", "Terrace"
+        OUTDOOR = "outdoor", "Outdoor Yard"
+        OTHER = "other", "Other"
+
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -39,6 +48,13 @@ class GardenPlant(models.Model):
     is_outdoor = models.BooleanField(
         default=False,
         help_text="Centang jika tanaman diletakkan di luar ruangan.",
+    )
+
+    zone = models.CharField(
+        max_length=20,
+        choices=Zone.choices,
+        default=Zone.LIVING_ROOM,
+        help_text="Ruangan atau zona tempat tanaman diletakkan.",
     )
 
     class Meta:

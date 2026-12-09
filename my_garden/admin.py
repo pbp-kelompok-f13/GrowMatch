@@ -8,11 +8,12 @@ class GardenPlantAdmin(admin.ModelAdmin):
         "user",
         "plant",
         "nickname",
+        "zone",
         "watering_interval_days",
         "is_outdoor",
         "date_added",
     )
-    list_filter = ("is_outdoor", "date_added")
+    list_filter = ("zone", "is_outdoor", "date_added")
     search_fields = (
         "user__username",
         "plant__name",

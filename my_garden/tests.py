@@ -31,7 +31,7 @@ def make_plant(name="Monstera", **kwargs):
 
 class WateringReminderLogicTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user("kaysan", password="pass12345")
+        self.user = User.objects.create_user("kaysan")
         self.plant = make_plant("Monstera")
         self.garden_plant = GardenPlant.objects.create(
             user=self.user,
@@ -141,7 +141,7 @@ class WateringReminderLogicTest(TestCase):
 
 class MyGardenWebViewTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user("kaysan", password="pass12345")
+        self.user = User.objects.create_user("kaysan")
         self.plant = make_plant("Pothos")
         self.garden_plant = GardenPlant.objects.create(
             user=self.user,
@@ -172,6 +172,7 @@ class MyGardenWebViewTest(TestCase):
             {
                 "nickname": "Pothos Balkon",
                 "notes": "Kena matahari pagi",
+                "zone": GardenPlant.Zone.BALCONY,
                 "watering_interval_days": 5,
                 "is_outdoor": "on",
             },
@@ -179,6 +180,7 @@ class MyGardenWebViewTest(TestCase):
         self.assertRedirects(response, reverse("my_garden:index"))
         self.garden_plant.refresh_from_db()
         self.assertEqual(self.garden_plant.nickname, "Pothos Balkon")
+        self.assertEqual(self.garden_plant.zone, GardenPlant.Zone.BALCONY)
         self.assertEqual(self.garden_plant.watering_interval_days, 5)
         self.assertTrue(self.garden_plant.is_outdoor)
 
@@ -186,8 +188,8 @@ class MyGardenWebViewTest(TestCase):
 @patch("my_garden.reminders.get_user_weather", return_value={"city": "Depok", "temperature": 33.0, "humidity": 50})
 class MyGardenAPITest(APITestCase):
     def setUp(self):
-        self.user = User.objects.create_user("kaysan", password="pass12345")
-        self.other = User.objects.create_user("deo", password="pass12345")
+        self.user = User.objects.create_user("kaysan")
+        self.other = User.objects.create_user("deo")
         self.plant_a = make_plant("Monstera")
         self.plant_b = make_plant("Calathea")
         self.mine = GardenPlant.objects.create(
@@ -282,3 +284,153 @@ class MyGardenAPITest(APITestCase):
         self.assertEqual(response.data["due_count"], 1)
         self.assertEqual(len(response.data["reminders"]), 1)
         self.assertEqual(response.data["reminders"][0]["watering_reminder"]["status"], "due_today")
+
+
+class ZoneGroupingAndBulkWaterWebTest(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("kaysan")
+        self.other = User.objects.create_user("deo")
+        self.plant_a = make_plant("Monstera")
+        self.plant_b = make_plant("Sansevieria")
+        self.plant_c = make_plant("Bougainvillea")
+        self.living = GardenPlant.objects.create(
+            user=self.user,
+            plant=self.plant_a,
+            nickname="Monstera Sofa",
+            zone=GardenPlant.Zone.LIVING_ROOM,
+        )
+        self.balcony_1 = GardenPlant.objects.create(
+            user=self.user,
+            plant=self.plant_b,
+            nickname="Lidah Mertua Balkon",
+            zone=GardenPlant.Zone.BALCONY,
+        )
+        self.balcony_2 = GardenPlant.objects.create(
+            user=self.user,
+            plant=self.plant_c,
+            nickname="Bugenvil Balkon",
+            zone=GardenPlant.Zone.BALCONY,
+        )
+        self.other_balcony = GardenPlant.objects.create(
+            user=self.other,
+            plant=self.plant_a,
+            nickname="Balkon Deo",
+            zone=GardenPlant.Zone.BALCONY,
+        )
+        self.client.force_login(self.user)
+
+    @patch("my_garden.reminders.get_user_weather", return_value=None)
+    def test_index_groups_and_filters_by_zone(self, mock_weather):
+        all_resp = self.client.get(reverse("my_garden:index"))
+        self.assertEqual(all_resp.status_code, 200)
+        self.assertContains(all_resp, "Water All in Balcony")
+        self.assertContains(all_resp, "Water All in Living Room")
+
+        filtered = self.client.get(reverse("my_garden:index"), {"zone": "balcony"})
+        self.assertEqual(filtered.status_code, 200)
+        self.assertEqual(len(filtered.context["garden_plants"]), 2)
+        self.assertContains(filtered, "Lidah Mertua Balkon")
+        self.assertNotContains(filtered, "Monstera Sofa")
+
+    def test_bulk_water_zone_only_waters_own_plants_in_zone(self):
+        response = self.client.post(
+            reverse("my_garden:water_zone"),
+            {"zone": "balcony", "active_zone": "balcony"},
+        )
+        self.assertRedirects(response, f"{reverse('my_garden:index')}?zone=balcony")
+
+        watered = CareActivity.objects.filter(activity_type=CareActivity.ActivityType.WATERING)
+        self.assertEqual(watered.count(), 2)
+        self.assertEqual(
+            set(watered.values_list("garden_plant_id", flat=True)),
+            {self.balcony_1.id, self.balcony_2.id},
+        )
+        self.assertFalse(watered.filter(garden_plant=self.other_balcony).exists())
+        self.assertFalse(watered.filter(garden_plant=self.living).exists())
+
+    def test_bulk_water_zone_requires_post_and_login(self):
+        self.assertEqual(self.client.get(reverse("my_garden:water_zone")).status_code, 405)
+        self.client.logout()
+        guest_resp = self.client.post(reverse("my_garden:water_zone"), {"zone": "balcony"})
+        self.assertEqual(guest_resp.status_code, 302)
+
+
+@patch("my_garden.reminders.get_user_weather", return_value=None)
+class ZoneGroupingAndBulkWaterAPITest(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("kaysan")
+        self.other = User.objects.create_user("deo")
+        self.plant_a = make_plant("Monstera")
+        self.plant_b = make_plant("Calathea")
+        self.living = GardenPlant.objects.create(
+            user=self.user,
+            plant=self.plant_a,
+            nickname="Monstera Tamu",
+            zone=GardenPlant.Zone.LIVING_ROOM,
+        )
+        self.balcony = GardenPlant.objects.create(
+            user=self.user,
+            plant=self.plant_b,
+            nickname="Calathea Balkon",
+            zone=GardenPlant.Zone.BALCONY,
+        )
+        self.other_balcony = GardenPlant.objects.create(
+            user=self.other,
+            plant=self.plant_a,
+            zone=GardenPlant.Zone.BALCONY,
+        )
+        self.list_url = reverse("my_garden_api:garden-plant-list")
+        self.zones_url = reverse("my_garden_api:garden-plant-zones")
+        self.water_zone_url = reverse("my_garden_api:garden-plant-water-zone")
+
+    def test_auth_and_method_protection(self, mock_weather):
+        self.assertEqual(self.client.get(self.zones_url).status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(
+            self.client.post(self.water_zone_url, {"zone": "balcony"}, format="json").status_code,
+            status.HTTP_401_UNAUTHORIZED,
+        )
+        self.client.force_authenticate(user=self.user)
+        self.assertEqual(self.client.get(self.water_zone_url).status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+
+    def test_zone_filter_and_zones_summary(self, mock_weather):
+        self.client.force_authenticate(user=self.user)
+        filtered = self.client.get(self.list_url, {"zone": "balcony"})
+        self.assertEqual(filtered.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(filtered.data), 1)
+        self.assertEqual(filtered.data[0]["zone"], "balcony")
+        self.assertEqual(filtered.data[0]["zone_display"], "Balcony")
+
+        summary = self.client.get(self.zones_url)
+        self.assertEqual(summary.status_code, status.HTTP_200_OK)
+        self.assertEqual(summary.data["total_plants"], 2)
+        counts = {z["value"]: z["count"] for z in summary.data["zones"]}
+        self.assertEqual(counts["balcony"], 1)
+        self.assertEqual(counts["living_room"], 1)
+        self.assertEqual(counts["bedroom"], 0)
+
+    def test_water_zone_api_and_skip_already_watered_today(self, mock_weather):
+        self.client.force_authenticate(user=self.user)
+        bad = self.client.post(self.water_zone_url, {"zone": "rooftop"}, format="json")
+        self.assertEqual(bad.status_code, status.HTTP_400_BAD_REQUEST)
+
+        resp1 = self.client.post(
+            self.water_zone_url,
+            {"zone": "balcony", "skip_already_watered_today": False},
+            format="json",
+        )
+        self.assertEqual(resp1.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(resp1.data["zone"], "balcony")
+        self.assertEqual(resp1.data["watered_count"], 1)
+        self.assertEqual(len(resp1.data["activities"]), 1)
+        self.assertEqual(resp1.data["activities"][0]["garden_plant_id"], self.balcony.id)
+        self.assertFalse(CareActivity.objects.filter(garden_plant=self.other_balcony).exists())
+
+        # skip_already_watered_today=True tidak buat duplikat hari yang sama
+        resp2 = self.client.post(
+            self.water_zone_url,
+            {"zone": "balcony", "skip_already_watered_today": True},
+            format="json",
+        )
+        self.assertEqual(resp2.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp2.data["watered_count"], 0)
+        self.assertEqual(resp2.data["activities"], [])

@@ -2,21 +2,28 @@ from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from care_log.serializers import CareActivitySerializer
 from .models import GardenPlant
 from .reminders import build_garden_reminders
-from .serializers import GardenPlantSerializer
+from .serializers import BulkWaterZoneSerializer, GardenPlantSerializer
+from .zones import get_zone_summary, water_zone_plants
 
 
 class GardenPlantViewSet(viewsets.ModelViewSet):
-    """DRF ViewSet untuk koleksi My Garden dan reminder penyiraman adaptif."""
+    """DRF ViewSet untuk koleksi My Garden, zona ruangan, dan reminder siram."""
 
     serializer_class = GardenPlantSerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        return GardenPlant.objects.filter(
+        queryset = GardenPlant.objects.filter(
             user=self.request.user
         ).select_related("plant")
+        if self.action == "list":
+            zone = self.request.query_params.get("zone", "")
+            if zone in GardenPlant.Zone.values:
+                queryset = queryset.filter(zone=zone)
+        return queryset
 
     def _build_reminder_context(self, plants):
         weather, reminder_map, _ = build_garden_reminders(
@@ -51,6 +58,7 @@ class GardenPlantViewSet(viewsets.ModelViewSet):
                 "watering_interval_days", 3
             ),
             "is_outdoor": serializer.validated_data.get("is_outdoor", False),
+            "zone": serializer.validated_data.get("zone", GardenPlant.Zone.LIVING_ROOM),
         }
         garden_plant, created = GardenPlant.objects.get_or_create(
             user=request.user,
@@ -113,4 +121,44 @@ class GardenPlantViewSet(viewsets.ModelViewSet):
                 "due_count": len(due_plants),
                 "reminders": items,
             }
+        )
+
+    @action(detail=False, methods=["get"], url_path="zones")
+    def zones(self, request):
+        """Kembalikan daftar pilihan zona beserta jumlah tanaman user per zona."""
+        total_plants, zone_list = get_zone_summary(request.user)
+        return Response(
+            {
+                "total_plants": total_plants,
+                "zones": zone_list,
+            }
+        )
+
+    @action(detail=False, methods=["post"], url_path="water-zone")
+    def water_zone(self, request):
+        """Catat penyiraman massal untuk semua tanaman user di zona terpilih."""
+        serializer = BulkWaterZoneSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        zone = serializer.validated_data["zone"]
+        skip_today = serializer.validated_data["skip_already_watered_today"]
+        created = water_zone_plants(
+            request.user,
+            zone,
+            skip_already_watered_today=skip_today,
+        )
+
+        activities_data = CareActivitySerializer(
+            created,
+            many=True,
+            context={"request": request},
+        ).data
+        return Response(
+            {
+                "zone": zone,
+                "zone_display": dict(GardenPlant.Zone.choices)[zone],
+                "watered_count": len(created),
+                "activities": activities_data,
+            },
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )
