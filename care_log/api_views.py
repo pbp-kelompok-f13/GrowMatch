@@ -69,7 +69,7 @@ class GrowthJournalAPIView(APIView):
                 "garden_plant_id": garden_plant.id,
                 "plant_name": garden_plant.display_name,
                 "first_photo": serialized[0] if serialized else None,
-                "latest_photo": serialized[-1] if serialized else None,
+                "latest_photo": serialized[-1] if len(serialized) >= 2 else None,
                 "entries": serialized,
             }
         )

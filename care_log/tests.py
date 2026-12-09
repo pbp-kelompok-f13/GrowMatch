@@ -206,6 +206,14 @@ class CareLogAPITest(APITestCase):
         self.assertEqual(r1.status_code, status.HTTP_201_CREATED)
         self.assertTrue(r1.data["photo_url"].startswith("http://testserver/media/care_logs/"))
 
+        # Saat baru 1 foto, latest_photo harus None agar tidak duplikat dengan first_photo
+        single_growth = self.client.get(self.growth_url)
+        self.assertEqual(single_growth.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(single_growth.data["entries"]), 1)
+        self.assertIsNotNone(single_growth.data["first_photo"])
+        self.assertEqual(single_growth.data["first_photo"]["notes"], "Hari pertama")
+        self.assertIsNone(single_growth.data["latest_photo"])
+
         r2 = self.client.post(
             self.list_url,
             {
@@ -219,7 +227,7 @@ class CareLogAPITest(APITestCase):
         )
         self.assertEqual(r2.status_code, status.HTTP_201_CREATED)
 
-        # Growth journal API returns chronological entries + first & latest
+        # Growth journal API returns chronological entries + first & latest berbeda
         growth = self.client.get(self.growth_url)
         self.assertEqual(growth.status_code, status.HTTP_200_OK)
         self.assertEqual(growth.data["garden_plant_id"], self.mine.id)
@@ -227,6 +235,7 @@ class CareLogAPITest(APITestCase):
         self.assertEqual(len(growth.data["entries"]), 2)
         self.assertEqual(growth.data["first_photo"]["notes"], "Hari pertama")
         self.assertEqual(growth.data["latest_photo"]["notes"], "Seminggu kemudian")
+        self.assertNotEqual(growth.data["first_photo"]["id"], growth.data["latest_photo"]["id"])
 
     def test_owner_isolation_on_api_and_growth_journal(self):
         self.client.force_authenticate(user=self.user)
