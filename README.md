@@ -88,11 +88,134 @@ Memberikan rekomendasi tanaman berdasarkan kondisi dan preferensi yang dimasukka
 
 **PIC:** Deodatus Kevin Sihaloho
 
+#### Endpoint API (DRF)
+
+Dibangun menggunakan Django REST Framework (`RecommendationRequestViewSet`, `RecommendationRequestSerializer`, dan `RecommendationPlantsResponseSerializer`). Endpoint yang membutuhkan login menggunakan header `Authorization: Token <token>` (token didapat dari `/accounts/api/login/`).
+
+**`GET /recommendation/api/options/`**
+- Akses: semua pengguna
+- Mengembalikan daftar pilihan form (`space_type`, `watering_frequency`, `experience_level`) dan filter (`sunlight_filters`, `difficulty_filters`) (`200`).
+
+**`GET /recommendation/api/`**
+- Akses: pengguna yang sudah login
+- Query opsional: `?space_type=indoor|outdoor`
+- Mengembalikan daftar riwayat permintaan rekomendasi milik pengguna (`200`).
+
+**`POST /recommendation/api/`**
+- Akses: pengguna yang sudah login
+- Body: `{"location_name": "Depok", "space_type": "indoor|outdoor", "watering_frequency": "frequent|average|minimum", "experience_level": "beginner|intermediate|expert"}`
+- Secara otomatis melakukan geocoding dan mengambil suhu/kelembapan terkini dari Open-Meteo (tetap tersimpan tanpa data cuaca jika API cuaca sedang tidak tersedia).
+- Mengembalikan rekomendasi yang baru dibuat (`201`).
+
+**`GET /recommendation/api/<uuid:id>/`**
+- Akses: pemilik rekomendasi
+- Mengembalikan detail satu permintaan rekomendasi (`200`).
+
+**`PUT /recommendation/api/<uuid:id>/` & `PATCH /recommendation/api/<uuid:id>/`**
+- Akses: pemilik rekomendasi
+- Body: field preferensi yang ingin diperbarui (otomatis memperbarui koordinat dan data cuaca jika `location_name` diubah).
+- Mengembalikan rekomendasi yang sudah diperbarui (`200`).
+
+**`DELETE /recommendation/api/<uuid:id>/`**
+- Akses: pemilik rekomendasi
+- Menghapus riwayat rekomendasi (`204`, tanpa body).
+
+**`GET /recommendation/api/<uuid:id>/plants/`**
+- Akses: pemilik rekomendasi
+- Query opsional: `?sunlight=full_sun|part_shade|shade` dan `?difficulty=low|medium|high`
+- Response: `{"recommendation": {...}, "plants": [...], "lookup": {"enabled": true, "lookups_left": 2, "added": 0, "message": ""}}`
+- Setiap item di `plants` memuat `id`, `detail_url`, `name`, `scientific_name`, `image_url`, `indoor`, `sunlight`, `watering`, `difficulty`, `score`, `match_percent`, dan `reasons` (dengan fallback otomatis ke Perenual API jika hasil lokal sedikit).
+
+Isi respons rekomendasi: `id`, `user`, `location_name`, `city`, `latitude`, `longitude`, `space_type`, `space_type_display`, `watering_frequency`, `watering_frequency_display`, `watering_label`, `experience_level`, `experience_level_display`, `temperature`, `humidity`, `has_weather`, `created_at`, `updated_at`.
+
+Status error:
+- `400`: input tidak valid atau lokasi tidak ditemukan di geocoding Open-Meteo
+- `401`: belum login atau token tidak valid
+- `404`: rekomendasi tidak ditemukan atau milik pengguna lain
+
 ### 5. My Garden & Care Log
 
-Memungkinkan pengguna mengelola tanaman yang dimiliki serta mencatat aktivitas perawatan seperti penyiraman, pemupukan, dan pemangkasan.
+Memungkinkan pengguna mengelola tanaman yang dimiliki (termasuk pengelompokan ruangan/zona, pengingat penyiraman adaptif berbasis cuaca, dan penyiraman massal per zona) serta mencatat aktivitas perawatan lengkap dengan foto perkembangan (*Growth Journal*).
 
 **PIC:** Kaysan Salman Ali Kusumah
+
+#### Endpoint API (DRF)
+
+Dibangun menggunakan Django REST Framework (`GardenPlantViewSet`, `GardenPlantSerializer`, `BulkWaterZoneSerializer`, `CareActivityViewSet`, `CareActivitySerializer`, dan `GrowthJournalAPIView`). Seluruh endpoint membutuhkan login dengan header `Authorization: Token <token>` (token didapat dari `/accounts/api/login/`).
+
+##### My Garden (`/api/my-garden/`)
+
+**`GET /api/my-garden/`**
+- Akses: pengguna yang sudah login
+- Query opsional: `?zone=living_room|balcony|bedroom|study_desk|terrace|outdoor|other`
+- Mengembalikan daftar tanaman milik pengguna lengkap dengan status `watering_reminder` adaptif (`200`).
+
+**`POST /api/my-garden/`**
+- Akses: pengguna yang sudah login
+- Body: `{"plant_id": "<plant_uuid>", "nickname": "...", "notes": "...", "watering_interval_days": 3, "is_outdoor": false, "zone": "living_room"}` (juga menerima alias `plant` selain `plant_id`; field selain `plant_id` bersifat opsional).
+- Mengembalikan tanaman kebun yang baru ditambahkan (`201`) atau entri yang sudah ada jika tanaman tersebut sudah tersimpan (`200`).
+
+**`GET /api/my-garden/<id>/`**
+- Akses: pemilik tanaman
+- Mengembalikan detail satu tanaman di kebun beserta `watering_reminder` (`200`).
+
+**`PUT /api/my-garden/<id>/` & `PATCH /api/my-garden/<id>/`**
+- Akses: pemilik tanaman
+- Body: `nickname`, `notes`, `watering_interval_days` (1–60), `is_outdoor`, dan/atau `zone`.
+- Mengembalikan data tanaman yang sudah diperbarui (`200`).
+
+**`DELETE /api/my-garden/<id>/`**
+- Akses: pemilik tanaman
+- Menghapus tanaman dari My Garden (`204`, tanpa body).
+
+**`GET /api/my-garden/reminders/`**
+- Akses: pengguna yang sudah login
+- Mengembalikan ringkasan cuaca kota pengguna (via Open-Meteo) dan daftar pengingat siram adaptif:
+  `{"weather": {"city": "...", "temperature": 33.0, "humidity": 50} | null, "due_count": 1, "reminders": [...]}` (`200`).
+- Status `watering_reminder`: `overdue`, `due_today`, `upcoming`, atau `weather_delayed`.
+
+**`GET /api/my-garden/zones/`**
+- Akses: pengguna yang sudah login
+- Mengembalikan daftar pilihan zona ruangan beserta jumlah tanaman pengguna pada setiap zona:
+  `{"total_plants": 3, "zones": [{"value": "living_room", "label": "Living Room", "count": 1}, ...]}` (`200`).
+
+**`POST /api/my-garden/water-zone/`**
+- Akses: pengguna yang sudah login
+- Body: `{"zone": "balcony", "skip_already_watered_today": false}` (`skip_already_watered_today` opsional, default `false`).
+- Mencatat aktivitas `watering` secara massal untuk seluruh tanaman milik pengguna di zona tersebut.
+- Response: `{"zone": "balcony", "zone_display": "Balcony", "watered_count": 2, "activities": [...]}` (`201` jika ada yang disiram, `200` jika `watered_count` adalah `0`).
+
+Isi respons `GardenPlant`: `id`, `plant_id`, `plant_name`, `scientific_name`, `image_url`, `nickname`, `notes`, `date_added`, `watering_interval_days`, `is_outdoor`, `zone`, `zone_display`, `watering_reminder` (`status`, `days_until_due`, `next_due_date`, `reason`).
+
+##### Care Log & Growth Journal (`/api/care-logs/`)
+
+**`GET /api/care-logs/`**
+- Akses: pengguna yang sudah login
+- Query opsional: `?garden_plant=<id>` (atau `?garden_plant_id=<id>`) dan `?activity_type=watering|fertilizing|pruning|repotting|pest_control|other`
+- Mengembalikan daftar catatan perawatan milik pengguna (`200`).
+
+**`POST /api/care-logs/`**
+- Akses: pengguna yang sudah login
+- Mendukung `application/json` (tanpa foto) maupun `multipart/form-data` (dengan upload foto opsional).
+- Body/Form: `garden_plant` (atau `garden_plant_id`), `activity_type`, `activity_date` (ISO-8601), `notes` (opsional), dan `photo` (opsional, format `JPG`/`PNG`/`WEBP`, maksimal `5 MB`).
+- Mengembalikan catatan perawatan yang baru dibuat (`201`).
+
+**`GET /api/care-logs/<id>/`, `PATCH /api/care-logs/<id>/`, & `DELETE /api/care-logs/<id>/`**
+- Akses: pemilik catatan
+- Mengambil detail (`200`), memperbarui sebagian/seluruh field termasuk foto (`200`), atau menghapus catatan perawatan (`204`).
+
+**`GET /api/care-logs/growth/<garden_plant_id>/`**
+- Akses: pemilik tanaman
+- Mengembalikan timeline foto perkembangan (*Before–After Growth Journal*) secara kronologis:
+  `{"garden_plant_id": 1, "plant_name": "...", "first_photo": {...} | null, "latest_photo": {...} | null, "entries": [...]}` (`200`).
+
+Isi respons `CareActivity`: `id`, `garden_plant`, `garden_plant_id`, `garden_plant_name`, `activity_type`, `activity_type_display`, `activity_date`, `notes`, `photo`, `photo_url`, `created_at`.
+
+Status error:
+- `400`: data tidak valid (zona tidak valid, `garden_plant` bukan milik user, format foto bukan JPG/PNG/WEBP, atau ukuran foto > 5 MB)
+- `401`: belum login atau token tidak valid
+- `404`: tanaman atau catatan perawatan tidak ditemukan / milik pengguna lain
+- `405`: metode HTTP tidak diizinkan
 
 ### 6. Plant Review
 

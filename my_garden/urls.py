@@ -20,4 +20,9 @@ urlpatterns = [
         views.remove_from_garden,
         name="remove",
     ),
+    path(
+        "water-zone/",
+        views.bulk_water_zone,
+        name="water_zone",
+    ),
 ]
