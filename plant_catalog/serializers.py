@@ -1,12 +1,18 @@
 from rest_framework import serializers
 
 from plant_catalog.models import Plant
+from plant_catalog.validators import validate_plant_image
 
 
 class PlantSerializer(serializers.ModelSerializer):
     """Serializer katalog tanaman, termasuk rata-rata rating dari review."""
 
     average_rating = serializers.SerializerMethodField()
+    image = serializers.ImageField(
+        write_only=True,
+        required=False,
+        validators=[validate_plant_image],
+    )
 
     class Meta:
         model = Plant
@@ -16,6 +22,7 @@ class PlantSerializer(serializers.ModelSerializer):
             "name",
             "scientific_name",
             "description",
+            "image",
             "image_url",
             "image_attribution",
             "indoor",
@@ -32,7 +39,13 @@ class PlantSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["id", "average_rating", "created_at", "updated_at"]
+        read_only_fields = [
+            "id",
+            "image_url",
+            "average_rating",
+            "created_at",
+            "updated_at",
+        ]
 
     def get_average_rating(self, obj) -> float:
         # Pakai annotation dari queryset bila ada (hindari N+1), fallback ke property model.
