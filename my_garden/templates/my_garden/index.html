@@ -25,6 +25,30 @@
     {% endif %}
 
     {% if garden_plants %}
+        <div class="weather-banner {% if due_count %}weather-banner--alert{% endif %}">
+            <div class="weather-banner-main">
+                <p class="eyebrow">SMART WATERING REMINDER</p>
+                {% if weather %}
+                    <h2>
+                        Cuaca {{ weather.city }}: {{ weather.temperature|floatformat:1 }}°C · Kelembapan {{ weather.humidity|floatformat:0 }}%
+                    </h2>
+                {% else %}
+                    <h2>Pengingat Penyiraman Adaptif</h2>
+                {% endif %}
+
+                {% if due_count %}
+                    <p>
+                        <strong>{{ due_count }} tanaman</strong> perlu disiram hari ini:
+                        {% for item, rem in due_plants %}
+                            <span class="due-inline-chip">{{ item.display_name }} ({{ rem.badge_label }})</span>{% if not forloop.last %}, {% endif %}
+                        {% endfor %}
+                    </p>
+                {% else %}
+                    <p>Semua tanamanmu dalam jadwal penyiraman yang aman hari ini.</p>
+                {% endif %}
+            </div>
+        </div>
+
         <div class="garden-grid">
             {% for item in garden_plants %}
                 <article class="plant-card">
@@ -41,7 +65,17 @@
                     {% endif %}
 
                     <div class="plant-card-content">
-                        <p class="plant-label">MY PLANT</p>
+                        <div class="plant-card-top">
+                            <p class="plant-label">
+                                {% if item.is_outdoor %}OUTDOOR{% else %}INDOOR{% endif %} · TIAP {{ item.watering_interval_days }}H
+                            </p>
+                            <span
+                                class="reminder-badge reminder-badge--{{ item.watering_reminder.status }}"
+                                title="{{ item.watering_reminder.reason }}"
+                            >
+                                {{ item.watering_reminder.badge_label }}
+                            </span>
+                        </div>
 
                         <h2>
                             {% if item.nickname %}
@@ -62,6 +96,10 @@
                                 {{ item.plant.scientific_name }}
                             </p>
                         {% endif %}
+
+                        <p class="reminder-reason">
+                            {{ item.watering_reminder.reason }}
+                        </p>
 
                         <p class="plant-notes">
                             {% if item.notes %}
@@ -251,6 +289,84 @@
         border-radius: 8px;
         background: #edf3e9;
         margin-bottom: 12px;
+    }
+
+    .weather-banner {
+        padding: 20px 24px;
+        border-radius: 16px;
+        background: #f2f7ef;
+        border: 1px solid #d9e7d2;
+        margin-bottom: 28px;
+    }
+
+    .weather-banner--alert {
+        background: #fdf6ec;
+        border-color: #f0d7b1;
+    }
+
+    .weather-banner h2 {
+        font-size: 20px;
+        margin: 6px 0 8px;
+    }
+
+    .weather-banner p {
+        margin: 0;
+        color: #425142;
+        line-height: 1.6;
+    }
+
+    .due-inline-chip {
+        font-weight: 600;
+        color: #8a3d14;
+    }
+
+    .plant-card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .plant-card-top .plant-label {
+        margin: 0;
+    }
+
+    .reminder-badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .reminder-badge--overdue {
+        background: #fde8e4;
+        color: #9a342b;
+    }
+
+    .reminder-badge--due_today {
+        background: #fef3dc;
+        color: #9a5b13;
+    }
+
+    .reminder-badge--weather_delayed {
+        background: #e5f2fb;
+        color: #1f5c87;
+    }
+
+    .reminder-badge--upcoming {
+        background: #edf3e9;
+        color: #29472e;
+    }
+
+    .reminder-reason {
+        font-size: 13px;
+        color: #546454;
+        background: #f7faf5;
+        border-radius: 8px;
+        padding: 8px 10px;
+        margin: 10px 0;
     }
 
     @media (max-width: 650px) {

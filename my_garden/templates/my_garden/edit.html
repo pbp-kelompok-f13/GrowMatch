@@ -20,12 +20,19 @@
             {% csrf_token %}
 
             {% for field in form %}
-                <div class="form-field">
-                    <label for="{{ field.id_for_label }}">
-                        {{ field.label }}
-                    </label>
+                <div class="form-field {% if field.field.widget.input_type == 'checkbox' %}form-field--checkbox{% endif %}">
+                    {% if field.field.widget.input_type == 'checkbox' %}
+                        <label for="{{ field.id_for_label }}" class="checkbox-label">
+                            {{ field }}
+                            <span>{{ field.label }}</span>
+                        </label>
+                    {% else %}
+                        <label for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                        </label>
 
-                    {{ field }}
+                        {{ field }}
+                    {% endif %}
 
                     {% if field.help_text %}
                         <small>{{ field.help_text }}</small>
@@ -89,13 +96,27 @@
         margin-bottom: 8px;
     }
 
-    .form-field input, .form-field textarea {
+    .form-field input, .form-field textarea, .form-field select {
         box-sizing: border-box;
         width: 100%;
         padding: 12px;
         border: 1px solid #d8dfd4;
         border-radius: 8px;
         font: inherit;
+    }
+
+    .form-field--checkbox .checkbox-label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+    }
+
+    .form-field--checkbox input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        padding: 0;
+        accent-color: #385b3c;
     }
 
     .form-field small {

@@ -4,8 +4,15 @@ from .models import GardenPlant
 
 @admin.register(GardenPlant)
 class GardenPlantAdmin(admin.ModelAdmin):
-    list_display = ("user", "plant", "nickname", "date_added")
-    list_filter = ("date_added",)
+    list_display = (
+        "user",
+        "plant",
+        "nickname",
+        "watering_interval_days",
+        "is_outdoor",
+        "date_added",
+    )
+    list_filter = ("is_outdoor", "date_added")
     search_fields = (
         "user__username",
         "plant__name",

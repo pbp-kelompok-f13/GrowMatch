@@ -25,5 +25,6 @@ urlpatterns = [
     path("plants/", include("plant_catalog.urls")),
     path('', include("reviews.urls")),
     path("my-garden/", include("my_garden.urls")),
+    path("api/my-garden/", include("my_garden.api_urls")),
     path("care-log/", include("care_log.urls")),
 ]

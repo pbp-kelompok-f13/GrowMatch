@@ -5,18 +5,30 @@ from django.shortcuts import get_object_or_404, redirect, render
 from plant_catalog.models import Plant
 from .forms import GardenPlantForm
 from .models import GardenPlant
+from .reminders import build_garden_reminders
 
 
 @login_required
 def my_garden_view(request):
-    garden_plants = GardenPlant.objects.filter(
-        user=request.user
-    ).select_related("plant")
+    garden_plants = list(
+        GardenPlant.objects.filter(user=request.user).select_related("plant")
+    )
+    weather, reminder_map, due_plants = build_garden_reminders(
+        request.user,
+        garden_plants,
+    )
+    for item in garden_plants:
+        item.watering_reminder = reminder_map[item.id]
 
     return render(
         request,
         "my_garden/index.html",
-        {"garden_plants": garden_plants},
+        {
+            "garden_plants": garden_plants,
+            "weather": weather,
+            "due_plants": due_plants,
+            "due_count": len(due_plants),
+        },
     )
 
 
