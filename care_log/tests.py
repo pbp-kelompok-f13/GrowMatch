@@ -206,6 +206,14 @@ class CareLogAPITest(APITestCase):
         self.assertEqual(r1.status_code, status.HTTP_201_CREATED)
         self.assertTrue(r1.data["photo_url"].startswith("http://testserver/media/care_logs/"))
 
+        # Saat baru 1 foto, latest_photo harus None agar tidak duplikat dengan first_photo
+        single_growth = self.client.get(self.growth_url)
+        self.assertEqual(single_growth.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(single_growth.data["entries"]), 1)
+        self.assertIsNotNone(single_growth.data["first_photo"])
+        self.assertEqual(single_growth.data["first_photo"]["notes"], "Hari pertama")
+        self.assertIsNone(single_growth.data["latest_photo"])
+
         r2 = self.client.post(
             self.list_url,
             {
@@ -219,7 +227,7 @@ class CareLogAPITest(APITestCase):
         )
         self.assertEqual(r2.status_code, status.HTTP_201_CREATED)
 
-        # Growth journal API returns chronological entries + first & latest
+        # Growth journal API returns chronological entries + first & latest berbeda
         growth = self.client.get(self.growth_url)
         self.assertEqual(growth.status_code, status.HTTP_200_OK)
         self.assertEqual(growth.data["garden_plant_id"], self.mine.id)
@@ -227,6 +235,7 @@ class CareLogAPITest(APITestCase):
         self.assertEqual(len(growth.data["entries"]), 2)
         self.assertEqual(growth.data["first_photo"]["notes"], "Hari pertama")
         self.assertEqual(growth.data["latest_photo"]["notes"], "Seminggu kemudian")
+        self.assertNotEqual(growth.data["first_photo"]["id"], growth.data["latest_photo"]["id"])
 
     def test_owner_isolation_on_api_and_growth_journal(self):
         self.client.force_authenticate(user=self.user)
@@ -244,3 +253,29 @@ class CareLogAPITest(APITestCase):
 
         other_growth = reverse("care_log_api:growth-journal", args=[self.theirs.id])
         self.assertEqual(self.client.get(other_growth).status_code, status.HTTP_404_NOT_FOUND)
+
+    @override_settings(DEBUG=False, ALLOWED_HOSTS=["testserver"])
+    def test_uploaded_media_served_when_debug_is_false(self):
+        self.client.force_authenticate(user=self.user)
+        upload = self.client.post(
+            self.list_url,
+            {
+                "garden_plant": self.mine.id,
+                "activity_type": "watering",
+                "activity_date": "2026-12-09T08:00:00Z",
+                "photo": make_image_file("prod_check.png"),
+            },
+            format="multipart",
+        )
+        self.assertEqual(upload.status_code, status.HTTP_201_CREATED)
+        photo_url = upload.data["photo_url"]
+        self.assertIsNotNone(photo_url)
+
+        media_path = photo_url.replace("http://testserver", "")
+        media_response = self.client.get(media_path)
+        try:
+            self.assertEqual(media_response.status_code, status.HTTP_200_OK)
+            content = b"".join(media_response.streaming_content)
+            self.assertGreater(len(content), 0)
+        finally:
+            media_response.close()

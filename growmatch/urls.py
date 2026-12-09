@@ -15,9 +15,14 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.conf import settings
-from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import include, path, re_path
+from django.views.static import serve
+
+
+def serve_media(request, path):
+    return serve(request, path, document_root=settings.MEDIA_ROOT)
+
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -30,8 +35,5 @@ urlpatterns = [
     path("api/my-garden/", include("my_garden.api_urls")),
     path("care-log/", include("care_log.urls")),
     path("api/care-logs/", include("care_log.api_urls")),
+    re_path(r"^media/(?P<path>.*)$", serve_media),
 ]
-
-# Uploaded plant images (only active while DEBUG is on).
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
