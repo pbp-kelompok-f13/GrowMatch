@@ -148,3 +148,31 @@ class AccountsAPITests(APITestCase):
         self.assertEqual(user.email, "updated@example.com")
         self.assertEqual(user.profile.location, "Jakarta")
         self.assertEqual(user.profile.bio, "I love growing plants")
+
+
+class StaffFlagTests(APITestCase):
+    """The mobile app reads is_staff to decide whether to show catalog admin actions."""
+
+    def test_login_reports_staff_flag(self):
+        User.objects.create_user(username="boss", password="StrongPass!2026", is_staff=True)
+        User.objects.create_user(username="grower", password="StrongPass!2026")
+        url = reverse("accounts:api_login")
+
+        staff = self.client.post(url, {"username": "boss", "password": "StrongPass!2026"}, format="json")
+        regular = self.client.post(url, {"username": "grower", "password": "StrongPass!2026"}, format="json")
+
+        self.assertIs(staff.data["is_staff"], True)
+        self.assertIs(regular.data["is_staff"], False)
+
+    def test_profile_reports_staff_flag_and_ignores_writes_to_it(self):
+        user = User.objects.create_user(username="grower", password="StrongPass!2026")
+        Profile.objects.get_or_create(user=user)
+        self.client.force_authenticate(user)
+        url = reverse("accounts:api_me")
+
+        self.assertIs(self.client.get(url).data["is_staff"], False)
+
+        self.client.patch(url, {"is_staff": True, "bio": "Hello"}, format="json")
+        user.refresh_from_db()
+
+        self.assertFalse(user.is_staff)

@@ -32,5 +32,6 @@ urlpatterns = [
     path("api/care-logs/", include("care_log.api_urls")),
 ]
 
+# Uploaded plant images (only active while DEBUG is on).
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

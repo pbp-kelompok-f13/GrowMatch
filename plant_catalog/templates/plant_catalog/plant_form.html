@@ -48,7 +48,7 @@
                 <small>Fields marked * are required</small>
             </div>
 
-            <form method="post">
+            <form method="post" enctype="multipart/form-data" novalidate>
                 {% csrf_token %}
 
                 <section class="pc-form-section">
@@ -75,9 +75,22 @@
                     </div>
 
                     <div class="pc-field">
-                        <label for="{{ form.image_url.id_for_label }}">Plant image URL</label>
-                        {{ form.image_url }}
-                        {{ form.image_url.errors }}
+                        <label for="{{ form.image.id_for_label }}">Plant image</label>
+
+                        <label class="pc-dropzone{% if plant.image_url %} has-image{% endif %}" for="{{ form.image.id_for_label }}" data-max-bytes="5242880">
+                            {{ form.image }}
+
+                            <img class="pc-dropzone-preview" alt="Plant image preview"{% if plant.image_url %} src="{{ plant.image_url }}"{% else %} hidden{% endif %}>
+
+                            <span class="pc-dropzone-body">
+                                <span class="pc-dropzone-icon material-symbols-outlined">photo_camera</span>
+                                <strong class="pc-dropzone-title">{% if plant.image_url %}Replace current image{% else %}Upload a plant image{% endif %}</strong>
+                                <small class="pc-dropzone-hint">JPG or PNG, up to 5 MB</small>
+                            </span>
+                        </label>
+
+                        <p class="pc-dropzone-error" role="alert" hidden></p>
+                        {{ form.image.errors }}
                     </div>
 
                     <div class="pc-field">
@@ -161,4 +174,6 @@
         </section>
     </div>
 </main>
+
+<script src="{% static 'plant_catalog/js/plant_form.js' %}"></script>
 {% endblock content %}

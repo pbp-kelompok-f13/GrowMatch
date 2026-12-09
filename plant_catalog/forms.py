@@ -1,5 +1,6 @@
 from django import forms
 from .models import Plant
+from .validators import validate_plant_image
 
 
 class PlantForm(forms.ModelForm):
@@ -11,6 +12,12 @@ class PlantForm(forms.ModelForm):
         coerce=lambda value: value == "True",
         label="Placement",
     )
+    image = forms.ImageField(
+        required=False,
+        label="Plant image",
+        validators=[validate_plant_image],
+        widget=forms.FileInput(attrs={"accept": "image/png,image/jpeg"}),
+    )
     soil = forms.CharField(required=False, widget=forms.TextInput(attrs={"placeholder": "e.g. Well-draining, peat-based potting mix"}))
     propagation = forms.CharField(required=False, widget=forms.TextInput(attrs={"placeholder": "e.g. Stem cuttings with a node"}))
     pruning_month = forms.CharField(required=False, widget=forms.TextInput(attrs={"placeholder": "e.g. March, April, May"}))
@@ -21,7 +28,7 @@ class PlantForm(forms.ModelForm):
             "name",
             "scientific_name",
             "description",
-            "image_url",
+            "image",
             "indoor",
             "sunlight",
             "watering",
@@ -38,7 +45,7 @@ class PlantForm(forms.ModelForm):
             "name": "Common name",
             "scientific_name": "Scientific name",
             "description": "Short description",
-            "image_url": "Plant image URL",
+            "image": "Plant image",
             "indoor": "Placement",
             "sunlight": "Light",
             "watering": "Watering",
@@ -55,7 +62,6 @@ class PlantForm(forms.ModelForm):
             "name": forms.TextInput(attrs={"placeholder": "e.g. Monstera"}),
             "scientific_name": forms.TextInput(attrs={"placeholder": "e.g. Monstera deliciosa"}),
             "description": forms.Textarea(attrs={"placeholder": "A short, natural introduction...", "rows": 3}),
-            "image_url": forms.URLInput(attrs={"placeholder": "https://..."}),
             "sunlight": forms.TextInput(attrs={"placeholder": "e.g. Bright, indirect"}),
             "watering": forms.TextInput(attrs={"placeholder": "e.g. Moderate"}),
             "difficulty": forms.TextInput(attrs={"placeholder": "e.g. Easy"}),

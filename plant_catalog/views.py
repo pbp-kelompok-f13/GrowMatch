@@ -105,7 +105,7 @@ def plant_detail(request, plant_id):
 
 @staff_required
 def add_plant(request):
-    form = PlantForm(request.POST or None)
+    form = PlantForm(request.POST or None, request.FILES or None)
 
     if request.method == "POST" and form.is_valid():
         plant = form.save()
@@ -123,7 +123,7 @@ def add_plant(request):
 @staff_required
 def edit_plant(request, plant_id):
     plant = get_object_or_404(Plant, pk=plant_id)
-    form = PlantForm(request.POST or None, instance=plant)
+    form = PlantForm(request.POST or None, request.FILES or None, instance=plant)
 
     if request.method == "POST" and form.is_valid():
         plant = form.save()
